@@ -16,20 +16,19 @@ MARKERS = [
 ]
 PLACEHOLDER_PATTERN = r'{\w+}'
 IGNORE_PATTERN = r'^{\w+}$'
-# El marcador \\" se maneja por separado
-QUOTE_MARKER_PATTERN = r'\\\\\\"' # Regex para encontrar \\"
+# Marcador para \\" que coincide con lo que captura re.findall
+QUOTE_MARKER = '\\\\"'
 
 # --- LÓGICA PRINCIPAL ---
 
 def create_extraction_pattern():
-    """Crea el patrón regex para dividir el texto."""
+    """Crea el patrón regex para dividir el texto (sin el marcador de comillas)."""
     escaped_markers = [re.escape(m) for m in MARKERS]
-    # Añadimos el patrón de comillas manualmente
-    full_pattern = "|".join(escaped_markers + [PLACEHOLDER_PATTERN, QUOTE_MARKER_PATTERN])
+    full_pattern = "|".join(escaped_markers + [PLACEHOLDER_PATTERN])
     return f'({full_pattern})'
 
 def process_file_content(content, filename, all_references, csv_data, csv_id_counter):
-    """Extrae texto buscando 'English' y aplicando reglas de división."""
+    """Extrae texto y aplica reglas, con manejo especial para comillas."""
 
     english_texts = re.findall(r'\\"English\\":\\"(.*?)\\"', content)
 
@@ -42,29 +41,36 @@ def process_file_content(content, filename, all_references, csv_data, csv_id_cou
         if re.fullmatch(IGNORE_PATTERN, temp_unescaped):
             continue
 
-        parts = re.split(extraction_pattern, raw_text)
-
         structure = []
         has_text_to_translate = False
 
-        for part in parts:
-            if not part:
-                continue
+        # Manejo especial para el caso \\"texto\\"
+        if raw_text.startswith(QUOTE_MARKER) and raw_text.endswith(QUOTE_MARKER):
+            text_part = raw_text[len(QUOTE_MARKER):-len(QUOTE_MARKER)]
 
-            is_marker = re.fullmatch(extraction_pattern, part)
+            structure.append({"type": "marker", "value": '\\"'})
+            structure.append({"type": "text", "csv_id": csv_id_counter})
+            structure.append({"type": "marker", "value": '\\"'})
 
-            if is_marker:
-                # El valor del marcador que guardamos es el que usará el inyector.
-                # Si es el marcador de comillas, guardamos \\"
-                if re.fullmatch(QUOTE_MARKER_PATTERN, part):
-                    structure.append({"type": "marker", "value": '\\"'})
-                else:
+            csv_data.append([csv_id_counter, text_part])
+            csv_id_counter += 1
+            has_text_to_translate = True
+        else:
+            # Lógica de división normal para todos los demás casos
+            parts = re.split(extraction_pattern, raw_text)
+            for part in parts:
+                if not part:
+                    continue
+
+                is_marker = re.fullmatch(extraction_pattern, part)
+
+                if is_marker:
                     structure.append({"type": "marker", "value": part})
-            else:
-                structure.append({"type": "text", "csv_id": csv_id_counter})
-                csv_data.append([csv_id_counter, part])
-                csv_id_counter += 1
-                has_text_to_translate = True
+                else:
+                    structure.append({"type": "text", "csv_id": csv_id_counter})
+                    csv_data.append([csv_id_counter, part])
+                    csv_id_counter += 1
+                    has_text_to_translate = True
 
         if has_text_to_translate:
             file_references.append({
@@ -89,7 +95,7 @@ def main():
     csv_data = []
     csv_id_counter = 1
 
-    print("Iniciando proceso de extracción (intento final)...")
+    print("Iniciando proceso de extracción (intento final definitivo)...")
     for filename in os.listdir(INPUT_DIR):
         if filename.endswith(".txt"):
             filepath = os.path.join(INPUT_DIR, filename)
