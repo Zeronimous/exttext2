@@ -104,6 +104,18 @@
             {
                 "type": "text",
                 "csv_id": 10
+            },
+            {
+                "type": "marker",
+                "value": "\\\""
+            },
+            {
+                "type": "text",
+                "csv_id": 11
+            },
+            {
+                "type": "marker",
+                "value": "\\\""
             }
         ]
     }
