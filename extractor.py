@@ -9,6 +9,7 @@ OUTPUT_DIR = "textos"
 CSV_FILE = os.path.join(OUTPUT_DIR, "traduccion.csv")
 REF_FILE = os.path.join(OUTPUT_DIR, "referencias.json")
 
+# Marcadores para la división de texto normal
 MARKERS = [
     "<T>", "</T>", "<A>", "</A>", "{i}", "{/i}", "<R>", "</R>", "<B>", "</B>",
     "<color=#ff003c>", "</color>", "<P>", "</P>", "<R2>", "</R2>", "<i>", "</i>",
@@ -16,13 +17,15 @@ MARKERS = [
 ]
 PLACEHOLDER_PATTERN = r'{\w+}'
 IGNORE_PATTERN = r'^{\w+}$'
-# Marcador para \\" que coincide con lo que captura re.findall
-QUOTE_MARKER = '\\\\"'
+
+# Patrón específico para el caso \\"texto\\"
+# Captura (grupo 1: \\")(grupo 2: el texto)(grupo 3: \\")
+QUOTE_CASE_PATTERN = re.compile(r'(\\\\")(.*)(\\\\")')
 
 # --- LÓGICA PRINCIPAL ---
 
-def create_extraction_pattern():
-    """Crea el patrón regex para dividir el texto (sin el marcador de comillas)."""
+def create_fallback_extraction_pattern():
+    """Crea el patrón regex para los casos que no son el de las comillas."""
     escaped_markers = [re.escape(m) for m in MARKERS]
     full_pattern = "|".join(escaped_markers + [PLACEHOLDER_PATTERN])
     return f'({full_pattern})'
@@ -32,37 +35,43 @@ def process_file_content(content, filename, all_references, csv_data, csv_id_cou
 
     english_texts = re.findall(r'\\"English\\":\\"(.*?)\\"', content)
 
-    extraction_pattern = create_extraction_pattern()
+    fallback_pattern = create_fallback_extraction_pattern()
 
     file_references = []
 
     for index, raw_text in enumerate(english_texts):
+        # Ignorar si está vacío o es un placeholder a ignorar
         temp_unescaped = raw_text.replace('\\"', '"')
-        if re.fullmatch(IGNORE_PATTERN, temp_unescaped):
+        if not raw_text or re.fullmatch(IGNORE_PATTERN, temp_unescaped):
             continue
 
         structure = []
         has_text_to_translate = False
 
-        # Manejo especial para el caso \\"texto\\"
-        if raw_text.startswith(QUOTE_MARKER) and raw_text.endswith(QUOTE_MARKER):
-            text_part = raw_text[len(QUOTE_MARKER):-len(QUOTE_MARKER)]
+        # Intento de hacer match con el caso especial \\"texto\\"
+        quote_match = QUOTE_CASE_PATTERN.fullmatch(raw_text)
 
-            structure.append({"type": "marker", "value": '\\"'})
+        if quote_match:
+            # Caso especial: El texto entero coincide con \\"texto\\"
+            marker1 = quote_match.group(1)
+            text_part = quote_match.group(2)
+            marker2 = quote_match.group(3)
+
+            structure.append({"type": "marker", "value": marker1})
             structure.append({"type": "text", "csv_id": csv_id_counter})
-            structure.append({"type": "marker", "value": '\\"'})
+            structure.append({"type": "marker", "value": marker2})
 
             csv_data.append([csv_id_counter, text_part])
             csv_id_counter += 1
             has_text_to_translate = True
         else:
             # Lógica de división normal para todos los demás casos
-            parts = re.split(extraction_pattern, raw_text)
+            parts = re.split(fallback_pattern, raw_text)
             for part in parts:
                 if not part:
                     continue
 
-                is_marker = re.fullmatch(extraction_pattern, part)
+                is_marker = re.fullmatch(fallback_pattern, part)
 
                 if is_marker:
                     structure.append({"type": "marker", "value": part})
@@ -95,7 +104,7 @@ def main():
     csv_data = []
     csv_id_counter = 1
 
-    print("Iniciando proceso de extracción (intento final definitivo)...")
+    print("Iniciando proceso de extracción (lógica final)...")
     for filename in os.listdir(INPUT_DIR):
         if filename.endswith(".txt"):
             filepath = os.path.join(INPUT_DIR, filename)
