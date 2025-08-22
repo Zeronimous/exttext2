@@ -1,0 +1,110 @@
+[
+    {
+        "source_file": "sample.txt",
+        "original_index_in_file": 0,
+        "structure": [
+            {
+                "type": "text",
+                "csv_id": 1
+            },
+            {
+                "type": "marker",
+                "value": "{p2}"
+            },
+            {
+                "type": "text",
+                "csv_id": 2
+            }
+        ]
+    },
+    {
+        "source_file": "sample.txt",
+        "original_index_in_file": 1,
+        "structure": [
+            {
+                "type": "text",
+                "csv_id": 3
+            }
+        ]
+    },
+    {
+        "source_file": "sample.txt",
+        "original_index_in_file": 2,
+        "structure": [
+            {
+                "type": "text",
+                "csv_id": 4
+            },
+            {
+                "type": "marker",
+                "value": "<T>"
+            },
+            {
+                "type": "text",
+                "csv_id": 5
+            },
+            {
+                "type": "marker",
+                "value": "</T>"
+            },
+            {
+                "type": "text",
+                "csv_id": 6
+            }
+        ]
+    },
+    {
+        "source_file": "sample.txt",
+        "original_index_in_file": 3,
+        "structure": [
+            {
+                "type": "marker",
+                "value": "<A>"
+            },
+            {
+                "type": "marker",
+                "value": "{i}"
+            },
+            {
+                "type": "text",
+                "csv_id": 7
+            },
+            {
+                "type": "marker",
+                "value": "{/i}"
+            },
+            {
+                "type": "marker",
+                "value": "</A>"
+            }
+        ]
+    },
+    {
+        "source_file": "sample.txt",
+        "original_index_in_file": 5,
+        "structure": [
+            {
+                "type": "text",
+                "csv_id": 8
+            },
+            {
+                "type": "marker",
+                "value": "{p1}"
+            },
+            {
+                "type": "text",
+                "csv_id": 9
+            }
+        ]
+    },
+    {
+        "source_file": "sample.txt",
+        "original_index_in_file": 6,
+        "structure": [
+            {
+                "type": "text",
+                "csv_id": 10
+            }
+        ]
+    }
+]
